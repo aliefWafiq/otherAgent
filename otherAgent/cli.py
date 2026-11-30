@@ -25,7 +25,7 @@ def setup() -> None:
 
             while True:
                 endpoint = input("\nEnter the endpoint > ")
-                models = agent.get_models(endpoint)
+                models = config.get_models(endpoint)
 
                 if not models == "error":
                     break
@@ -49,8 +49,8 @@ def setup() -> None:
             apikey = getpass("Enter API key > ")
 
         config.save_config(endpoint, apikey, selected_model)
-
         input("\nPress enter to exit...")
+
         return False
 
 @app.command(name="editSetup")
@@ -59,22 +59,53 @@ def edit() -> None:
         banner = pyfiglet.figlet_format("WELCOME", font="larry3d")
         typer.secho(banner, fg=typer.colors.BRIGHT_BLUE)
 
-        typer.secho("\nLets update your setup", bold=True)
-        typer.secho("\nHere are the models list :")
-        typer.secho("1. 9router")
-    
-        model = input("\nSelect your model > ")
-        endpoint = input("Enter the endpoint > ")
-        apikey = input("Enter the API key > ")
+        typer.secho("\nWhat do you want to use?", bold=True)
+        typer.secho("1. Model")
+        typer.secho("2. Provider (Endpoint & API key)")
+        choice = input("Select > ")
+        
+        if choice == "1":
+            print("MODEL")
+        elif choice == "2":
+            typer.secho("\nTime to update your setup", bold=True)
+        
+            while True:
+                endpoint = input("\nEnter the endpoint > ")
+                models = config.get_models(endpoint)
+        
+                if not models == "error":
+                    break
+        
+            typer.secho("\nHere are the models list :")
+        
+            j = 0
+            for i in models["data"]:
+                j += 1
+                typer.secho(f"{j}. {i["id"]}")
+        
+            while True:
+                model = input("\nSelect your model > ")
+        
+                try:
+                    selected_model = models["data"][int(model) - 1]["id"]
+                    break
+                except Exception as e:
+                    typer.secho("\nPlease select the model in the list", fg =typer.colors.RED)
+        
+            apikey = getpass("Enter API key > ")
 
-        config.edit_config(endpoint, apikey, model)
+        config.edit_config(endpoint, apikey, selected_model)
 
         input("\nPress enter to exit...")
         return False
 
 @app.command(name="menu")
 def menu() -> None:
-    print(config.load_config())
+    banner = pyfiglet.figlet_format("OTHER", font="larry3d")
+    typer.secho(banner, fg=typer.colors.BRIGHT_BLUE)
+    typer.secho("Type exit to end conversation\n")
+
+    agent.handle_conversation()
 
 def _version_callback(value: bool) -> None:
     if value:
