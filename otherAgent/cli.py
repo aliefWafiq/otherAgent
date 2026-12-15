@@ -1,10 +1,14 @@
 import typer
 from otherAgent import __app_name__, __version__
 import pyfiglet
-import shlex
 from otherAgent import config, agent
 from getpass import getpass
+from rich.text import Text
+from rich.panel import Panel
+from rich.console import Console, Group
+from rich.align import Align
 
+console = Console()
 app = typer.Typer()
 
 @app.command()
@@ -101,9 +105,20 @@ def edit() -> None:
 
 @app.command(name="menu")
 def menu() -> None:
-    banner = pyfiglet.figlet_format("OTHER", font="larry3d")
-    typer.secho(banner, fg=typer.colors.BRIGHT_BLUE)
-    typer.secho("Type exit to end conversation\n")
+    console.clear()
+    title = pyfiglet.figlet_format("Other Agent", font="smkeyboard")
+
+    console.print(
+        Panel(
+            Group(
+                Align.center(Text(title, style="bold cyan")),
+                Align.center(Text("Type exit to end conversation", style="dim")),
+            ),
+            border_style="cyan",
+            padding=(1, 3),
+            expand=True,
+        )
+    )
 
     agent.handle_conversation()
 
