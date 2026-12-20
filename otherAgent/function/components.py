@@ -4,8 +4,28 @@ from PIL import Image, ImageSequence, ImageEnhance, ImageFilter
 from rich.live import Live
 from rich_pixels import Pixels
 from rich.console import Console
+from rich.text import Text
+from rich.panel import Panel
+from otherAgent import __app_name__
+import datetime
+import secrets
+import os
+import typer
 
 console = Console()
+
+def check_file_not_exists(variabel):
+    if not variabel.exists():   
+        console.print(
+            Panel(
+                Text("Please run otherAgent setup first"),
+                title="Error",
+                border_style="red",
+                expand=False,
+                padding=(1, 2)
+            )
+        )
+        raise typer.Exit()
 
 def enhance(img):
     r, g, b, a = img.split()
@@ -71,3 +91,19 @@ def loading(frames, function, *args):
     if "error" in res:
         raise res["error"]
     return res["data"]
+
+def create_session():
+    ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    session_id = f"ses_{ts}_{secrets.token_hex(3)}"
+
+    return {
+        session_id: {
+            "directory": os.getcwd(),
+            "created_at": ts,
+            "updated_at": ts,
+            "Title": None,
+            "summary": "",
+            "summary_up_to": 0, 
+            "messages": []
+        }
+    }

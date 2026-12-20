@@ -1,12 +1,12 @@
 import typer
-from otherAgent import __app_name__, __version__
+from otherAgent import config, agent, __app_name__, __version__
 import pyfiglet
-from otherAgent import config, agent
 from getpass import getpass
 from rich.text import Text
 from rich.panel import Panel
 from rich.console import Console, Group
 from rich.align import Align
+from otherAgent.function import function
 
 console = Console()
 app = typer.Typer()
@@ -29,7 +29,7 @@ def setup() -> None:
 
             while True:
                 endpoint = input("\nEnter the endpoint > ")
-                models = config.get_models(endpoint)
+                models = function.get_models(endpoint)
 
                 if not models == "error":
                     break
@@ -75,7 +75,7 @@ def edit() -> None:
         
             while True:
                 endpoint = input("\nEnter the endpoint > ")
-                models = config.get_models(endpoint)
+                models = function.get_models(endpoint)
         
                 if not models == "error":
                     break
@@ -98,7 +98,7 @@ def edit() -> None:
         
             apikey = getpass("Enter API key > ")
 
-        config.edit_config(endpoint, apikey, selected_model)
+        function.edit_config(endpoint, apikey, selected_model)
 
         input("\nPress enter to exit...")
         return False
@@ -106,6 +106,7 @@ def edit() -> None:
 @app.command(name="menu")
 def menu() -> None:
     console.clear()
+    # try:
     title = pyfiglet.figlet_format("Other Agent", font="smkeyboard")
 
     console.print(
@@ -119,8 +120,12 @@ def menu() -> None:
             expand=True,
         )
     )
-
+        
     agent.handle_conversation()
+
+    # except Exception as e:
+    #     print(e)
+    #     pass
 
 def _version_callback(value: bool) -> None:
     if value:

@@ -1,12 +1,12 @@
 import typer
 from langchain_openai import ChatOpenAI
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from otherAgent import config, __app_name__
+from otherAgent import __app_name__
 import json
 import os
 from pathlib import Path
 # from halo import Halo
-from otherAgent import components
+from otherAgent.function import components, function
 from rich.constrain import Constrain
 from rich.text import Text
 from rich.panel import Panel
@@ -16,12 +16,17 @@ console = Console()
 
 CONFIG_DIR_PATH = Path(typer.get_app_dir(__app_name__))
 HISTORY_FILE_PATH = CONFIG_DIR_PATH / "conversation_history.json"
+SESSION_ID_FILE_PATH = CONFIG_DIR_PATH / "session_id.json"
 
 try:
-    load_config = config.load_config()
+    load_config = function.load_config()
     model_config = load_config["model"]
     endpoint_config = load_config["endpoint"]
     os.environ['OPENAI_API_KEY'] = load_config["api_key"]
+
+    current_session = components.create_session()
+    session_id = list(current_session.keys())[0]
+    print(session_id)
 
     model = ChatOpenAI(
         model=model_config,
@@ -40,7 +45,9 @@ try:
         "atau menyebut bahwa sapaan diulang. Untuk kendala teknis, pahami masalahnya "
         "terlebih dahulu, lalu berikan langkah-langkah solusi yang jelas dan berurutan."
     )
-    conversation_history = config.load_history()
+    load_conversation_history = function.load_history()
+
+    session_id_index = function.load_session()
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", system_prompt),
@@ -49,17 +56,29 @@ try:
     ])
     chain = prompt | model
 
+    # print("\nload convo hsitory")
+    # print(load_conversation_history)
+    def create_message_sesion(id, data):
+        try:
+            # print("\ncurrent session awal")
+            # print(current_session)
+            load_conversation_history[id] = data
+            with open(HISTORY_FILE_PATH, "w") as f:
+                json.dump(load_conversation_history, f, indent=4)
+        except Exception as e:
+            print(e)
+
     def save_conversation_history(input, result, history):
         try:
-            conversation_history.append({"user": input, "assistant": result})
+            current_session[session_id]["messages"].append({"user": input, "assistant": result})
             with open(HISTORY_FILE_PATH, "w") as f:
-                json.dump(history, f, indent=4)
+                json.dump(load_conversation_history, f, indent=4)
         except Exception as e:
             print(e)
 
     def handle_conversation():
         formatted_history = []
-        for item in conversation_history:
+        for item in current_session[session_id]['messages']:
             formatted_history.append(("human", item["user"]))
             formatted_history.append(("ai", str(item["assistant"])))
 
@@ -69,7 +88,7 @@ try:
             try:
                 if user_input.lower() == "exit":
                     break
-
+                
                 if not user_input.strip():
                     continue
 
@@ -90,14 +109,17 @@ try:
                         ),
                         width=70
                     )
-                    
                 )
 
-                save_conversation_history(user_input, response, conversation_history)
+                if session_id not in load_conversation_history:
+                    create_message_sesion(session_id, current_session[session_id])
+                
+                save_conversation_history(user_input, response, current_session[session_id]["messages"])
                 formatted_history.append(("human", user_input))
                 formatted_history.append(("ai", response))
             except Exception as e:
                 print(e)
                 print("Cant generate response, make sure the endpoint is online\n")
-except:
+except Exception as e:
+    print(e)
     pass
