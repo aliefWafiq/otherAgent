@@ -26,7 +26,6 @@ try:
 
     current_session = components.create_session()
     session_id = list(current_session.keys())[0]
-    print(session_id)
 
     model = ChatOpenAI(
         model=model_config,
@@ -46,7 +45,6 @@ try:
         "terlebih dahulu, lalu berikan langkah-langkah solusi yang jelas dan berurutan."
     )
     load_conversation_history = function.load_history()
-
     session_id_index = function.load_session()
 
     prompt = ChatPromptTemplate.from_messages([
@@ -56,19 +54,26 @@ try:
     ])
     chain = prompt | model
 
-    # print("\nload convo hsitory")
-    # print(load_conversation_history)
-    def create_message_sesion(id, data):
+    def create_message_sesion(id, data, title):
         try:
-            # print("\ncurrent session awal")
-            # print(current_session)
+            session_id_index[id] = {
+                "title": title,
+                "directory": data["directory"],
+                "created_at": data["created_at"],
+                "updated_at": data["updated_at"]
+            }
+
             load_conversation_history[id] = data
+            load_conversation_history[id]["title"] = title
+
             with open(HISTORY_FILE_PATH, "w") as f:
                 json.dump(load_conversation_history, f, indent=4)
+            with open(SESSION_ID_FILE_PATH, "w") as f:
+                json.dump(session_id_index, f, indent=4)
         except Exception as e:
             print(e)
 
-    def save_conversation_history(input, result, history):
+    def save_conversation_history(input, result):
         try:
             current_session[session_id]["messages"].append({"user": input, "assistant": result})
             with open(HISTORY_FILE_PATH, "w") as f:
@@ -112,9 +117,9 @@ try:
                 )
 
                 if session_id not in load_conversation_history:
-                    create_message_sesion(session_id, current_session[session_id])
+                    create_message_sesion(session_id, current_session[session_id], user_input)
                 
-                save_conversation_history(user_input, response, current_session[session_id]["messages"])
+                save_conversation_history(user_input, response)
                 formatted_history.append(("human", user_input))
                 formatted_history.append(("ai", response))
             except Exception as e:

@@ -21,9 +21,9 @@ def save_config(endpoint: str ,api_key: str, model: str) -> None:
             with CONFIG_FILE_PATH.open("w") as f:
                 parser.write(f)
             with open(HISTORY_FILE_PATH, "w") as f:
-                json.dump([], f)
+                json.dump({}, f)
             with open(SESSION_ID_FILE_PATH, "w") as f:
-                json.dump([], f)
+                json.dump({}, f)
 
             CONFIG_FILE_PATH.chmod(stat.S_IREAD | stat.S_IWRITE)
             typer.secho(f"\nSetup done", fg=typer.colors.GREEN)

@@ -38,7 +38,7 @@ def load_session():
         try:
             return json.load(f)
         except json.JSONDecodeError:
-            return []
+            return {}
 
 def get_endpoint(endpoint):
     try:

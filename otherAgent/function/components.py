@@ -99,9 +99,9 @@ def create_session():
     return {
         session_id: {
             "directory": os.getcwd(),
+            "title": None,
             "created_at": ts,
             "updated_at": ts,
-            "Title": None,
             "summary": "",
             "summary_up_to": 0, 
             "messages": []
