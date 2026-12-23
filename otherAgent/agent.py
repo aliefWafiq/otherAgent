@@ -75,7 +75,31 @@ try:
 
     def save_conversation_history(input, result):
         try:
-            current_session[session_id]["messages"].append({"user": input, "assistant": result})
+            message = current_session[session_id]['messages']
+            current_session[session_id]["messages"].append({
+                "message_id": len(message) + 1,
+                "user": input, 
+                "assistant": result
+            })
+            with open(HISTORY_FILE_PATH, "w") as f:
+                json.dump(load_conversation_history, f, indent=4)
+        except Exception as e:
+            print(e)
+
+    def make_summary(frames, formatted_history):
+        try:
+            messages = current_session[session_id]["messages"]
+            last_id = len(messages)
+
+            result = components.loading(
+                frames,
+                chain.invoke,
+                {"history": formatted_history, "question": f"buatlah ringkasan dari apa saja yang dibahas pada percakapan ini{messages}"},
+            )
+            response = result.content
+
+            load_conversation_history[session_id]["summary_up_to"] = last_id
+            load_conversation_history[session_id]["summary"] = response
             with open(HISTORY_FILE_PATH, "w") as f:
                 json.dump(load_conversation_history, f, indent=4)
         except Exception as e:
@@ -92,6 +116,7 @@ try:
             user_input = input("\nUser > ")
             try:
                 if user_input.lower() == "exit":
+                    make_summary(frames, formatted_history)
                     break
                 
                 if not user_input.strip():
