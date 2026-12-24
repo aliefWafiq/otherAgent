@@ -91,17 +91,20 @@ try:
             messages = current_session[session_id]["messages"]
             last_id = len(messages)
 
-            result = components.loading(
-                frames,
-                chain.invoke,
-                {"history": formatted_history, "question": f"buatlah ringkasan dari apa saja yang dibahas pada percakapan ini{messages}"},
-            )
-            response = result.content
+            if last_id == 0:
+                return
+            else:
+                result = components.loading(
+                    frames,
+                    chain.invoke,
+                    {"history": formatted_history, "question": f"buatlah ringkasan dari apa saja yang dibahas pada percakapan ini{messages}"},
+                )
+                response = result.content
 
-            load_conversation_history[session_id]["summary_up_to"] = last_id
-            load_conversation_history[session_id]["summary"] = response
-            with open(HISTORY_FILE_PATH, "w") as f:
-                json.dump(load_conversation_history, f, indent=4)
+                load_conversation_history[session_id]["summary_up_to"] = last_id
+                load_conversation_history[session_id]["summary"] = response
+                with open(HISTORY_FILE_PATH, "w") as f:
+                    json.dump(load_conversation_history, f, indent=4)
         except Exception as e:
             print(e)
 
@@ -113,43 +116,49 @@ try:
 
         frames = components.prepare_frames()
         while True:
-            user_input = input("\nUser > ")
-            try:
-                if user_input.lower() == "exit":
+            # try:
+                try:
+                    user_input = input("\nUser > ")
+                    if user_input.lower() == "exit":
+                        make_summary(frames, formatted_history)
+                        break
+                    elif user_input.lower().startswith("/"):
+                        function.commands(user_input.lower())
+                        continue
+                    else:
+                        if not user_input.strip():
+                            continue
+
+                        result = components.loading(
+                            frames,
+                            chain.invoke,
+                            {"history": formatted_history, "question": user_input},
+                        )
+
+                        response = result.content
+                        console.print(
+                            Constrain(
+                                Panel(
+                                    Text(response),
+                                    title="Assistant",
+                                    border_style="cyan",
+                                    expand=False,
+                                ),
+                                width=70
+                            )
+                        )
+
+                        if session_id not in load_conversation_history:
+                            create_message_sesion(session_id, current_session[session_id], user_input)
+                
+                        save_conversation_history(user_input, response)
+                        formatted_history.append(("human", user_input))
+                        formatted_history.append(("ai", response))
+                except KeyboardInterrupt:
                     make_summary(frames, formatted_history)
                     break
-                
-                if not user_input.strip():
-                    continue
-
-                result = components.loading(
-                    frames,
-                    chain.invoke,
-                    {"history": formatted_history, "question": user_input},
-                )
-
-                response = result.content
-                console.print(
-                    Constrain(
-                        Panel(
-                            Text(response),
-                            title="Assistant",
-                            border_style="cyan",
-                            expand=False,
-                        ),
-                        width=70
-                    )
-                )
-
-                if session_id not in load_conversation_history:
-                    create_message_sesion(session_id, current_session[session_id], user_input)
-                
-                save_conversation_history(user_input, response)
-                formatted_history.append(("human", user_input))
-                formatted_history.append(("ai", response))
-            except Exception as e:
-                print(e)
-                print("Cant generate response, make sure the endpoint is online\n")
+            # except Exception as e:
+            #     print("Cant generate response, make sure the endpoint is online\n")
 except Exception as e:
     print(e)
     pass

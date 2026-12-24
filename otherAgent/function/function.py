@@ -7,11 +7,16 @@ from pathlib import Path
 from otherAgent.function.components import check_file_not_exists
 import json
 import requests
+from rich.text import Text
+from rich.panel import Panel
+from rich.console import Console
 
 CONFIG_DIR_PATH = Path(typer.get_app_dir(__app_name__))
 CONFIG_FILE_PATH = CONFIG_DIR_PATH / "config.ini"
 HISTORY_FILE_PATH = CONFIG_DIR_PATH / "conversation_history.json"
 SESSION_ID_FILE_PATH = CONFIG_DIR_PATH / "session_id.json"
+
+console = Console()
 
 def load_config() -> Optional[dict]:
     check_file_not_exists(CONFIG_FILE_PATH)
@@ -78,3 +83,25 @@ def edit_config(endpoint: str, api_key: str, model: str) -> None:
         typer.secho(f"\nEdit done", fg=typer.colors.GREEN)
     except Exception as e:
         pass
+
+def list_sessions():
+    sessions = load_session()
+    for s in sessions:
+        console.print(
+            Panel(
+                Text.from_markup(f"{'Session id':<11}: {s}\n{'Title':<11}: {sessions[s]["title"]}\n{'Updated at':<11}: {sessions[s]["updated_at"]}"),
+                border_style="cyan",
+                padding=(1,1)
+            )
+        )
+
+def commands(command):
+    commands = {
+        "/sessions": list_sessions
+    }
+
+    handler = commands.get(command)
+    if handler:
+        handler()
+    else:
+        print("Invalid command")
